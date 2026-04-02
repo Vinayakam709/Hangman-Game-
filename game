@@ -1,0 +1,105 @@
+import tkinter as tk
+from tkinter import messagebox
+import random
+
+class HangmanGame:
+    def _init_(self, root):
+        self.root = root
+        self.root.title("Hangman Game - Mac Edition")
+        self.root.geometry("600x500")
+        self.root.configure(bg="#f0f0f0")
+
+        # Your Word List
+        self.words_with_hints = {
+            "python": "A popular programming language",
+            "computer": "An electronic device",
+            "keyboard": "Used for typing",
+            "internet": "Connects computers worldwide",
+            "hangman": "This game itself"
+        }
+
+        # Game Variables
+        self.word = ""
+        self.hint = ""
+        self.guesses = set()
+        self.attempts = 6
+
+        # --- UI ELEMENTS ---
+
+        # Title
+        self.title_label = tk.Label(root, text="🎮 HANGMAN 🎮", font=("Helvetica", 24, "bold"), bg="#f0f0f0")
+        self.title_label.pack(pady=10)
+
+        # Hint Display
+        self.hint_label = tk.Label(root, text="", font=("Helvetica", 14, "italic"), fg="#555", bg="#f0f0f0")
+        self.hint_label.pack(pady=5)
+
+        # Word Display (The dashes)
+        self.word_display = tk.Label(root, text="", font=("Courier", 30, "bold"), bg="#f0f0f0")
+        self.word_display.pack(pady=20)
+
+        # Attempts Left
+        self.attempts_label = tk.Label(root, text="", font=("Helvetica", 14), fg="red", bg="#f0f0f0")
+        self.attempts_label.pack(pady=5)
+
+        # Frame for Letter Buttons
+        self.buttons_frame = tk.Frame(root, bg="#f0f0f0")
+        self.buttons_frame.pack(pady=20)
+        
+        self.letter_buttons = {}
+        
+        # Start the game
+        self.start_new_game()
+
+    def start_new_game(self):
+        # Reset variables
+        self.word, self.hint = random.choice(list(self.words_with_hints.items()))
+        self.guesses = set()
+        self.attempts = 6
+        
+        # Update Labels
+        self.hint_label.config(text=f"Hint: {self.hint}")
+        self.update_display()
+        
+        # Create/Reset Keyboard Buttons
+        for widget in self.buttons_frame.winfo_children():
+            widget.destroy()
+
+        alphabet = "abcdefghijklmnopqrstuvwxyz"
+        # Create a grid of buttons
+        for index, letter in enumerate(alphabet):
+            btn = tk.Button(self.buttons_frame, text=letter.upper(), width=4, height=2, 
+                            command=lambda l=letter: self.guess_letter(l))
+            btn.grid(row=index // 7, column=index % 7, padx=5, pady=5)
+            self.letter_buttons[letter] = btn
+
+    def update_display(self):
+        # Update the word display (e.g., P _ T H _ N)
+        display_text = [letter.upper() if letter in self.guesses else "_" for letter in self.word]
+        self.word_display.config(text=" ".join(display_text))
+        self.attempts_label.config(text=f"Attempts left: {self.attempts}")
+
+    def guess_letter(self, letter):
+        # Disable the button so it can't be clicked twice
+        self.letter_buttons[letter].config(state="disabled", bg="#ddd")
+        
+        if letter in self.word:
+            self.guesses.add(letter)
+            self.update_display()
+            # Check Win
+            if set(self.word).issubset(self.guesses):
+                messagebox.showinfo("Hangman", f"🎉 CONGRATULATIONS!\nYou guessed: {self.word.upper()}")
+                self.start_new_game()
+        else:
+            self.attempts -= 1
+            self.update_display()
+            # Check Loss
+            if self.attempts == 0:
+                messagebox.showwarning("Hangman", f"💀 GAME OVER!\nThe word was: {self.word.upper()}")
+                self.start_new_game()
+
+# Run the Application
+if _name_ == "_main_":
+    root = tk.Tk()
+    game = HangmanGame(root)
+    root.mainloop()
